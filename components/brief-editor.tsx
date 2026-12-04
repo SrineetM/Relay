@@ -1,0 +1,294 @@
+"use client";
+
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowDown, ArrowLeft, ArrowUp, ClipboardList, Plus, Printer, Save, Trash2 } from "lucide-react";
+import { Feedback } from "@/components/ui/feedback";
+import { TRPCClientError } from "@trpc/client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { briefContentSchema, briefLimits, type Brief } from "@/lib/briefs/contracts";
+import { canPrintBrief } from "@/lib/briefs/print";
+import type { RecordSummary } from "@/lib/records/contracts";
+import { timelineQueryOptions } from "@/lib/records/timeline-query";
+import { requestError, useTRPC, useTRPCClient } from "@/lib/trpc/client";
+
+function draftFrom(brief: Brief): {
+  title: string; appointmentOn: string; clinicianName: string; records: RecordSummary[]; questions: string[];
+} {
+  return {
+    title: brief.title, appointmentOn: brief.appointmentOn ?? "",
+    clinicianName: brief.clinicianName ?? "", records: brief.records,
+    questions: brief.questions,
+  };
+}
+
+function comparableDraft(draft: ReturnType<typeof draftFrom>) {
+  return JSON.stringify({ ...draft, records: draft.records.map(({ id }) => id) });
+}
+
+function move<T>(items: T[], index: number, offset: -1 | 1) {
+  const next = items.slice();
+  [next[index], next[index + offset]] = [next[index + offset], next[index]];
+  return next;
+}
+
+function OrderControls({ index, length, label, onMove, onRemove }: {
+  index: number; length: number; label: string;
+  onMove: (offset: -1 | 1) => void; onRemove: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button type="button" variant="outline" disabled={index === 0} aria-label={"Move " + label + " up"} onClick={() => onMove(-1)} className="px-2.5"><ArrowUp size={14} aria-hidden="true" /> Up</Button>
+      <Button type="button" variant="outline" disabled={index === length - 1} aria-label={"Move " + label + " down"} onClick={() => onMove(1)} className="px-2.5"><ArrowDown size={14} aria-hidden="true" /> Down</Button>
+      <Button type="button" variant="outline" aria-label={"Remove " + label} onClick={onRemove}>Remove</Button>
+    </div>
+  );
+}
+
+function RecordPicker({ selected, onChange }: { selected: RecordSummary[]; onChange: (records: RecordSummary[]) => void }) {
+  const trpc = useTRPC();
+  const client = useTRPCClient();
+  const timeline = useInfiniteQuery(timelineQueryOptions(trpc, client, {}));
+  const available = timeline.data?.pages.flatMap(({ items }) => items) ?? [];
+  return (
+    <Card className="min-w-0 space-y-4 p-4 sm:p-5">
+      <h2 className="flex items-center gap-2 text-xl font-semibold"><ClipboardList size={20} className="text-primary" aria-hidden="true" /> Selected records</h2>
+      <p className="text-sm text-muted-foreground" aria-live="polite">{selected.length} of {briefLimits.records} records selected</p>
+      {!!selected.length && (
+        <ol className="space-y-2">
+          {selected.map((record, index) => (
+            <li key={record.id} className="space-y-2 rounded-lg border bg-background p-3">
+              <p className="wrap-anywhere font-medium">{record.title}</p>
+              <OrderControls index={index} length={selected.length} label={record.title}
+                onMove={(offset) => onChange(move(selected, index, offset))}
+                onRemove={() => onChange(selected.filter(({ id }) => record.id !== id))} />
+            </li>
+          ))}
+        </ol>
+      )}
+      <h3 className="border-t pt-4 font-semibold">Add from your health timeline</h3>
+      {timeline.isPending && <Feedback tone="loading">Loading records&hellip;</Feedback>}
+      {timeline.isError && (
+        <div className="space-y-2">
+          <Feedback tone="error">{requestError(timeline.error, "Could not load records.")}</Feedback>
+          <Button type="button" variant="outline" onClick={() => void (timeline.isFetchNextPageError ? timeline.fetchNextPage() : timeline.refetch())}>Retry</Button>
+        </div>
+      )}
+      {timeline.isSuccess && !available.length && (
+        <p className="text-sm text-muted-foreground">Your timeline is empty. Import sample records from the workspace to select them here.</p>
+      )}
+      {!!available.length && (
+        <ul className="space-y-1">
+          {available.map((record) => {
+            const checked = selected.some(({ id }) => id === record.id);
+            return (
+              <li key={record.id}>
+                <label className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 hover:bg-background has-checked:border-primary/45 has-checked:bg-muted/45">
+                  <input type="checkbox" className="mt-1 size-4 shrink-0 accent-primary"
+                    checked={checked} disabled={!checked && selected.length >= briefLimits.records}
+                    onChange={(event) => onChange(event.target.checked
+                      ? [...selected, record] : selected.filter(({ id }) => record.id !== id))} />
+                  <span>
+                    <span className="block wrap-anywhere font-medium">{record.title}</span>
+                    <span className="block text-sm text-muted-foreground">{record.source.name} &middot; <time dateTime={record.occurredOn}>{record.occurredOn}</time></span>
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {timeline.hasNextPage && !timeline.isFetchNextPageError && (
+        <Button type="button" variant="outline" disabled={timeline.isFetchingNextPage} onClick={() => void timeline.fetchNextPage()}>
+          {timeline.isFetchingNextPage ? "Loading…" : "Load more records"}
+        </Button>
+      )}
+    </Card>
+  );
+}
+
+function EditorForm({ initial }: { initial: Brief }) {
+  const trpc = useTRPC();
+  const client = useTRPCClient();
+  const queryClient = useQueryClient();
+  const [saved, setSaved] = useState(initial);
+  const [draft, setDraft] = useState(() => draftFrom(initial));
+  const [validation, setValidation] = useState<string[]>([]);
+  const [notice, setNotice] = useState("");
+  const [conflict, setConflict] = useState(false);
+  const router = useRouter();
+
+  const dirty = comparableDraft(draft) !== comparableDraft(draftFrom(saved));
+
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const save = useMutation(trpc.briefs.update.mutationOptions({
+    onSuccess: ({ brief }) => {
+      setSaved(brief);
+      setDraft(draftFrom(brief));
+      setNotice("Brief saved.");
+      queryClient.setQueryData(trpc.briefs.get.queryKey({ id: brief.id }), { brief });
+      void queryClient.resetQueries(trpc.briefs.list.pathFilter());
+    },
+    onError: (error) => {
+      if (error instanceof TRPCClientError && error.data?.code === "CONFLICT") setConflict(true);
+    },
+  }));
+  const remove = useMutation(trpc.briefs.delete.mutationOptions({
+    onSuccess: () => router.replace("/workspace"),
+    onError: (error) => {
+      if (error instanceof TRPCClientError && error.data?.code === "CONFLICT") setConflict(true);
+    },
+  }));
+  const reload = useMutation({
+    mutationFn: () => client.briefs.get.query({ id: initial.id }),
+    onSuccess: ({ brief }) => {
+      setSaved(brief);
+      setDraft(draftFrom(brief));
+      setValidation([]);
+      setConflict(false);
+      save.reset();
+      remove.reset();
+      setNotice("Latest saved brief loaded.");
+    },
+  });
+  const busy = save.isPending || remove.isPending || reload.isPending;
+
+  function backToWorkspace() {
+    if (dirty && !window.confirm("Leave this brief and discard your unsaved changes?")) return;
+    router.push("/workspace");
+  }
+
+  function submit() {
+    setNotice("");
+    const parsed = briefContentSchema.safeParse({
+      title: draft.title,
+      appointmentOn: draft.appointmentOn || null,
+      clinicianName: draft.clinicianName.trim() || null,
+      recordIds: draft.records.map(({ id }) => id),
+      questions: draft.questions,
+    });
+    if (!parsed.success) {
+      setValidation(parsed.error.issues.map(({ message }) => message));
+      return;
+    }
+    setValidation([]);
+    remove.reset();
+    save.mutate({ id: saved.id, expectedRevision: saved.revision, content: parsed.data });
+  }
+
+  return (
+    <>
+      <Button type="button" variant="ghost" onClick={backToWorkspace} disabled={busy}><ArrowLeft size={17} aria-hidden="true" /> Back to workspace</Button>
+      <div className="mb-6 mt-3 rounded-2xl border bg-muted px-4 py-5 sm:px-6">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Visit brief editor</h1>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">Organize the records and questions you want to bring to your appointment.</p>
+      </div>
+      {conflict && (
+        <Card className="mb-4 space-y-3 border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <p role="alert">This brief changed in another session. Your edits are still here. Load the latest saved brief before trying again.</p>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => {
+            if (!dirty || window.confirm("Replace your unsaved edits with the latest saved brief?")) reload.mutate();
+          }}>{reload.isPending ? "Loading…" : "Load latest saved brief"}</Button>
+          {reload.isError && <Feedback tone="error">{requestError(reload.error, "Could not load the latest brief.")}</Feedback>}
+        </Card>
+      )}
+      <form className="space-y-5" onSubmit={(event) => {
+        event.preventDefault();
+        if (!busy && !conflict) submit();
+      }}>
+        <fieldset disabled={busy} className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="min-w-0 space-y-5">
+            <Card className="space-y-4 p-4 sm:p-5">
+              <h2 className="text-xl font-semibold">Appointment details</h2>
+              <label className="grid gap-2 text-sm font-medium">Brief title
+                <Input value={draft.title} maxLength={briefLimits.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
+              </label>
+              <label className="grid gap-2 text-sm font-medium">Appointment date (optional)
+                <Input type="date" value={draft.appointmentOn} onChange={(event) => setDraft({ ...draft, appointmentOn: event.target.value })} />
+              </label>
+              <label className="grid gap-2 text-sm font-medium">Clinician name (optional)
+                <Input value={draft.clinicianName} maxLength={briefLimits.clinicianName} onChange={(event) => setDraft({ ...draft, clinicianName: event.target.value })} />
+              </label>
+            </Card>
+            <Card className="space-y-4 p-4 sm:p-5">
+              <h2 className="text-xl font-semibold">Questions for your specialist</h2>
+              <p className="text-sm text-muted-foreground" aria-live="polite">{draft.questions.length} of {briefLimits.questions} questions &middot; Up to {briefLimits.questionText} characters each</p>
+              {draft.questions.map((question, index) => (
+                <div key={index} className="space-y-2 rounded-lg border bg-background p-3">
+                  <label className="grid gap-2 text-sm font-medium">Question {index + 1}
+                    <Input value={question} maxLength={briefLimits.questionText} onChange={(event) =>
+                      setDraft({ ...draft, questions: draft.questions.map((value, position) => position === index ? event.target.value : value) })} />
+                  </label>
+                  <OrderControls index={index} length={draft.questions.length} label={"question " + (index + 1)}
+                    onMove={(offset) => setDraft({ ...draft, questions: move(draft.questions, index, offset) })}
+                    onRemove={() => setDraft({ ...draft, questions: draft.questions.filter((_, position) => position !== index) })} />
+                </div>
+              ))}
+              <Button type="button" variant="outline" disabled={draft.questions.length >= briefLimits.questions} onClick={() =>
+                setDraft({ ...draft, questions: [...draft.questions, ""] })}><Plus size={17} aria-hidden="true" /> Add question</Button>
+            </Card>
+          </div>
+          <RecordPicker selected={draft.records} onChange={(records) => setDraft({ ...draft, records })} />
+        </fieldset>
+        <div className="relay-editor-actions sticky bottom-2 z-10 space-y-2 rounded-xl border bg-card p-3 shadow-sm sm:bottom-4 sm:p-4">
+          {!!validation.length && <Feedback tone="error"><ul className="max-h-20 list-disc overflow-auto pl-4">
+            {[...new Set(validation)].map((issue) => <li key={issue}>{issue}</li>)}
+          </ul></Feedback>}
+          {!conflict && (save.isError || remove.isError) && <Feedback tone="error">
+            {save.isError ? requestError(save.error, "Could not save the brief.") : requestError(remove.error, "Could not delete the brief.")}
+          </Feedback>}
+          {dirty ? <p role="status" className="text-sm font-medium text-amber-900">Unsaved changes</p>
+            : notice && <Feedback tone="success">{notice}</Feedback>}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" disabled={busy || conflict || !dirty}><Save size={16} aria-hidden="true" /> {save.isPending ? "Saving…" : "Save brief"}</Button>
+            {canPrintBrief(saved) ? (
+              <Link className={buttonVariants("outline")} href={"/briefs/" + saved.id + "/print"}
+                target="_blank" rel="noopener" prefetch={false}><Printer size={16} aria-hidden="true" /> Print / Save as PDF</Link>
+            ) : (
+              <Button type="button" variant="outline" disabled><Printer size={16} aria-hidden="true" /> Print / Save as PDF</Button>
+            )}
+            <Button type="button" variant="danger" className="sm:ml-auto" disabled={busy || conflict} onClick={() => {
+              if (window.confirm(dirty ? "Delete this saved brief and discard your unsaved edits?" : "Delete this brief?")) {
+                save.reset();
+                remove.mutate({ id: saved.id, expectedRevision: saved.revision });
+              }
+            }}><Trash2 size={16} aria-hidden="true" /> {remove.isPending ? "Deleting…" : "Delete brief"}</Button>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {canPrintBrief(saved) ? "Print opens the latest saved brief in a new tab."
+              : "Save at least one selected record or question to enable printing."}
+          </p>
+        </div>
+      </form>
+    </>
+  );
+}
+
+export function BriefEditor({ id }: { id: string }) {
+  const router = useRouter();
+  const trpc = useTRPC();
+  const query = useQuery(trpc.briefs.get.queryOptions({ id }, { refetchOnWindowFocus: false }));
+  if (query.data) return <EditorForm key={id} initial={query.data.brief} />;
+  if (query.isPending) return <Feedback tone="loading">Loading visit brief&hellip;</Feedback>;
+  return (
+    <Card className="space-y-4">
+      <Feedback tone="error">{requestError(query.error, "Could not load this brief.")}</Feedback>
+      <div className="flex flex-wrap gap-3">
+        <Button variant="outline" onClick={() => router.push("/workspace")}>Back to workspace</Button>
+        <Button variant="outline" onClick={() => void query.refetch()}>Retry</Button>
+      </div>
+    </Card>
+  );
+}

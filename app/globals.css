@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f7f8f3;
+  --foreground: #172d24;
+  --card: #ffffff;
+  --card-foreground: #172d24;
+  --muted: #e8efe8;
+  --muted-foreground: #465c51;
+  --border: #d5e0d7;
+  --input-border: #748779;
+  --primary: #1e513b;
+  --primary-foreground: #ffffff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input-border: var(--input-border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  html:has(.relay-editor-actions) {
+    scroll-padding-bottom: 11rem;
+  }
+
+  a:focus-visible {
+    @apply outline-2 outline-offset-4 outline-primary;
+  }
+}

@@ -1,0 +1,63 @@
+# Local environment settings and credentials
+.env*
+!/.env.example
+.npmrc
+/.aws/
+/.ssh/
+*.key
+*.pem
+*.p12
+*.pfx
+/prod-ca-2021.crt
+
+# Dependencies, builds, caches, and generated typings
+node_modules/
+/.next/
+/out/
+/dist/
+/.vercel/
+/.turbo/
+/.cache/
+next-env.d.ts
+*.tsbuildinfo
+
+# Local test outputs, logs, and desktop metadata
+/coverage/
+/playwright-report/
+/test-results/
+/tmp/
+*.log
+.DS_Store
+Thumbs.db
+
+# Local development notes and tooling
+/AGENTS.md
+/IMPLEMENTATION_PLAN.md
+/.agents/
+/.codex/
+/.chatgpt/
+/.openai/
+/skills-lock.json
+
+# Local conversation logs and exports
+/ai-logs/
+/agent-logs/
+/chat-logs/
+/conversation-logs/
+/transcripts/
+conversations.json
+chat.html
+chatgpt-export*.zip
+codex-*.jsonl
+rollout-*.jsonl
+conversation-*.json
+conversation-*.jsonl
+conversation-*.md
+*.transcript.json
+*.transcript.jsonl
+*.transcript.md
+
+# Course handout and milestone submissions (keep local copies)
+/docs/COMP 426 Final Project - Fall 2026.pdf
+/docs/COMP 426  Project Idea Description.pdf
+/docs/COMP 426  Database Schema and API Documentation.pdf

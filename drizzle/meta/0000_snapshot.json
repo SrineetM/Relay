@@ -1,0 +1,561 @@
+{
+  "id": "b06a83ff-5fde-412d-b44d-9005ae58ee89",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "relay.brief_questions": {
+      "name": "brief_questions",
+      "schema": "relay",
+      "columns": {
+        "brief_id": {
+          "name": "brief_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "question_text": {
+          "name": "question_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "brief_questions_brief_id_visit_briefs_id_fk": {
+          "name": "brief_questions_brief_id_visit_briefs_id_fk",
+          "tableFrom": "brief_questions",
+          "tableTo": "visit_briefs",
+          "schemaTo": "relay",
+          "columnsFrom": [
+            "brief_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "brief_questions_brief_id_position_pk": {
+          "name": "brief_questions_brief_id_position_pk",
+          "columns": [
+            "brief_id",
+            "position"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "brief_questions_position_range": {
+          "name": "brief_questions_position_range",
+          "value": "\"relay\".\"brief_questions\".\"position\" BETWEEN 1 AND 5"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "relay.brief_records": {
+      "name": "brief_records",
+      "schema": "relay",
+      "columns": {
+        "brief_id": {
+          "name": "brief_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "record_id": {
+          "name": "record_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "brief_records_owner_brief_fk": {
+          "name": "brief_records_owner_brief_fk",
+          "tableFrom": "brief_records",
+          "tableTo": "visit_briefs",
+          "schemaTo": "relay",
+          "columnsFrom": [
+            "owner_id",
+            "brief_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "brief_records_owner_record_fk": {
+          "name": "brief_records_owner_record_fk",
+          "tableFrom": "brief_records",
+          "tableTo": "health_records",
+          "schemaTo": "relay",
+          "columnsFrom": [
+            "owner_id",
+            "record_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "brief_records_brief_id_record_id_pk": {
+          "name": "brief_records_brief_id_record_id_pk",
+          "columns": [
+            "brief_id",
+            "record_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "brief_records_brief_position_unique": {
+          "name": "brief_records_brief_position_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "brief_id",
+            "position"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "brief_records_position_range": {
+          "name": "brief_records_position_range",
+          "value": "\"relay\".\"brief_records\".\"position\" BETWEEN 1 AND 6"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "relay.health_records": {
+      "name": "health_records",
+      "schema": "relay",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "import_id": {
+          "name": "import_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_key": {
+          "name": "source_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_name": {
+          "name": "source_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_record_key": {
+          "name": "source_record_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "record_kind",
+          "typeSchema": "relay",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "occurred_on": {
+          "name": "occurred_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "visit_summary": {
+          "name": "visit_summary",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lab_value": {
+          "name": "lab_value",
+          "type": "numeric(12, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lab_unit": {
+          "name": "lab_unit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lab_reference_range": {
+          "name": "lab_reference_range",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "health_records_owner_timeline_idx": {
+          "name": "health_records_owner_timeline_idx",
+          "columns": [
+            {
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "occurred_on",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "health_records_owner_import_fk": {
+          "name": "health_records_owner_import_fk",
+          "tableFrom": "health_records",
+          "tableTo": "sample_imports",
+          "schemaTo": "relay",
+          "columnsFrom": [
+            "owner_id",
+            "import_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "health_records_import_source_record_unique": {
+          "name": "health_records_import_source_record_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "import_id",
+            "source_key",
+            "source_record_key"
+          ]
+        },
+        "health_records_owner_id_unique": {
+          "name": "health_records_owner_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "owner_id",
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "health_records_kind_fields": {
+          "name": "health_records_kind_fields",
+          "value": "\n    (\"relay\".\"health_records\".\"kind\" = 'visit'\n      AND \"relay\".\"health_records\".\"visit_summary\" IS NOT NULL\n      AND \"relay\".\"health_records\".\"lab_value\" IS NULL\n      AND \"relay\".\"health_records\".\"lab_unit\" IS NULL\n      AND \"relay\".\"health_records\".\"lab_reference_range\" IS NULL)\n    OR\n    (\"relay\".\"health_records\".\"kind\" = 'lab'\n      AND \"relay\".\"health_records\".\"visit_summary\" IS NULL\n      AND \"relay\".\"health_records\".\"lab_value\" IS NOT NULL\n      AND \"relay\".\"health_records\".\"lab_unit\" IS NOT NULL)\n  "
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "relay.sample_imports": {
+      "name": "sample_imports",
+      "schema": "relay",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dataset_key": {
+          "name": "dataset_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "record_count": {
+          "name": "record_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "imported_at": {
+          "name": "imported_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "sample_imports_owner_id_users_id_fk": {
+          "name": "sample_imports_owner_id_users_id_fk",
+          "tableFrom": "sample_imports",
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "sample_imports_owner_dataset_unique": {
+          "name": "sample_imports_owner_dataset_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "owner_id",
+            "dataset_key"
+          ]
+        },
+        "sample_imports_owner_id_unique": {
+          "name": "sample_imports_owner_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "owner_id",
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "sample_imports_positive_count": {
+          "name": "sample_imports_positive_count",
+          "value": "\"relay\".\"sample_imports\".\"record_count\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "relay.visit_briefs": {
+      "name": "visit_briefs",
+      "schema": "relay",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_draft_id": {
+          "name": "client_draft_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "appointment_on": {
+          "name": "appointment_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "clinician_name": {
+          "name": "clinician_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "visit_briefs_owner_updated_active_idx": {
+          "name": "visit_briefs_owner_updated_active_idx",
+          "columns": [
+            {
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"relay\".\"visit_briefs\".\"deleted_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "visit_briefs_owner_id_users_id_fk": {
+          "name": "visit_briefs_owner_id_users_id_fk",
+          "tableFrom": "visit_briefs",
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "visit_briefs_owner_client_draft_unique": {
+          "name": "visit_briefs_owner_client_draft_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "owner_id",
+            "client_draft_id"
+          ]
+        },
+        "visit_briefs_owner_id_unique": {
+          "name": "visit_briefs_owner_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "owner_id",
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "visit_briefs_positive_revision": {
+          "name": "visit_briefs_positive_revision",
+          "value": "\"relay\".\"visit_briefs\".\"revision\" >= 1"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "relay.record_kind": {
+      "name": "record_kind",
+      "schema": "relay",
+      "values": [
+        "visit",
+        "lab"
+      ]
+    }
+  },
+  "schemas": {
+    "relay": "relay"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

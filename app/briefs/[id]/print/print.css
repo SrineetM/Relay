@@ -1,0 +1,99 @@
+.printable-brief {
+  overflow-wrap: anywhere;
+}
+
+.brief-print-section {
+  margin-block-start: 1rem;
+}
+
+@page {
+  size: letter portrait;
+  margin: 0.45in 0.55in;
+}
+
+@media print {
+  body:has(.relay-print-page) {
+    background: white;
+    color: black;
+  }
+
+  .relay-print-page,
+  .printable-brief {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .brief-print-controls {
+    display: none !important;
+  }
+
+  .printable-brief {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: white;
+    color: black;
+    font-size: 9.5pt;
+    line-height: 1.22;
+  }
+
+  .printable-brief .text-sm {
+    font-size: 9pt;
+    line-height: 1.2;
+  }
+
+  .printable-brief .text-muted-foreground,
+  .printable-brief .text-primary {
+    color: #252525;
+  }
+
+  .brief-print-heading {
+    border-bottom: 1px solid #acacac;
+    padding-bottom: 6pt;
+  }
+
+  .brief-print-heading dl {
+    display: grid;
+    grid-template-columns: 1.05in minmax(0, 1fr);
+    column-gap: 10pt;
+  }
+
+  .printable-brief h1 {
+    font-size: 18pt;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    margin-block: 3pt 6pt;
+  }
+
+  .printable-brief h2 {
+    font-size: 12pt;
+    letter-spacing: -0.01em;
+    margin-bottom: 3pt;
+  }
+
+  .printable-brief h1,
+  .printable-brief h2,
+  .printable-brief h3 {
+    break-after: avoid;
+  }
+
+  .brief-print-section {
+    margin-block-start: 8pt;
+  }
+
+  .brief-print-item {
+    break-inside: avoid;
+    padding-block: 2pt;
+  }
+
+  .printable-brief ol li {
+    padding-block: 0;
+  }
+
+  .printable-brief p,
+  .printable-brief li {
+    orphans: 2;
+    widows: 2;
+  }
+}
