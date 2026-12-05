@@ -28,7 +28,7 @@ export function BriefNote({ onApply }: { onApply: (suggestion: Suggestion) => bo
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ note: source }),
         });
-        if (!response.ok) throw new Error("Gemini unavailable");
+        if (!response.ok) throw new Error("Groq unavailable");
         const drafted: { title: string; questions: string[]; recordRequests: string[] } = await response.json();
         const matches = draftFromNote([source, ...drafted.recordRequests].join(". "), records);
         return {
@@ -41,7 +41,7 @@ export function BriefNote({ onApply }: { onApply: (suggestion: Suggestion) => bo
     },
     onSuccess: ({ draft, fromAI }) => {
       setSuggestion(draft);
-      setStatus(fromAI ? "Gemini draft ready to review." : "Gemini is unavailable. Relay matched what it could from your note.");
+      setStatus(fromAI ? "Groq draft ready to review." : "Groq is unavailable. Relay matched what it could from your note.");
     },
   });
 
@@ -49,7 +49,7 @@ export function BriefNote({ onApply }: { onApply: (suggestion: Suggestion) => bo
     <Card className="mb-6 border-primary/30 bg-accent p-4 sm:p-6">
       <div className="flex items-center gap-2 text-primary"><Sparkles size={19} aria-hidden="true" /><h2 className="font-serif text-3xl leading-tight">Draft with AI</h2></div>
       <label htmlFor="brief-note" className="mt-2 block text-sm">Describe the visit, which records to bring, and what you want to ask.</label>
-      <p id="brief-note-privacy" className="mt-1 text-sm text-muted-foreground">Use fictional details. Generating a draft sends your note to Google Gemini.</p>
+      <p id="brief-note-privacy" className="mt-1 text-sm text-muted-foreground">Use fictional details. Generating a draft sends your note to Groq.</p>
       <textarea id="brief-note" aria-describedby="brief-note-privacy" rows={3} maxLength={700} value={note} disabled={generate.isPending}
         placeholder="I’m going back to Cedar Bridge and want to bring my last visit and hemoglobin result…"
         className="mt-3 w-full resize-y rounded-lg border border-input-border bg-card p-3 text-base"
