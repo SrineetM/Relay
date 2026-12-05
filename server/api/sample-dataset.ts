@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { localDateSchema } from "@/lib/records/contracts";
+import { localDateSchema, type RecordSummary } from "@/lib/records/contracts";
 import { sampleSources } from "@/lib/records/sources";
 
 const entryFields = {
@@ -9,7 +9,7 @@ const entryFields = {
   title: z.string().min(1),
 };
 const fixtureSchema = z.array(z.discriminatedUnion("kind", [
-  z.strictObject({ ...entryFields, kind: z.literal("visit"), summary: z.string().min(1) }),
+  z.strictObject({ ...entryFields, kind: z.literal("visit"), summary: z.string().min(1), previousSummary: z.string().min(1) }),
   z.strictObject({
     ...entryFields,
     kind: z.literal("lab"),
@@ -26,7 +26,8 @@ const dataset = [
   {
     kind: "visit", sourceKey: "specialist", sourceRecordKey: "visit-02",
     occurredOn: "2026-11-18", title: "Specialty follow-up",
-    summary: "Reviewed the earlier consultation and documented questions for the next appointment.",
+    previousSummary: "Reviewed the earlier consultation and documented questions for the next appointment.",
+    summary: "Reviewed the November bloodwork and the symptom log. The patient wanted to ask how to track the effect of fatigue on work and which records to bring to the next appointment.",
   },
   {
     kind: "lab", sourceKey: "lab", sourceRecordKey: "lab-04",
@@ -41,7 +42,8 @@ const dataset = [
   {
     kind: "visit", sourceKey: "primary", sourceRecordKey: "visit-02",
     occurredOn: "2026-10-25", title: "Primary care follow-up",
-    summary: "Discussed the referral and reviewed the dates and locations of earlier laboratory visits.",
+    previousSummary: "Discussed the referral and reviewed the dates and locations of earlier laboratory visits.",
+    summary: "Fatigue was still interrupting the patient's afternoon routine. The visit note lists the September thyroid result and October B12 result as records to share with the specialty clinic.",
   },
   {
     kind: "lab", sourceKey: "lab", sourceRecordKey: "lab-02",
@@ -51,7 +53,8 @@ const dataset = [
   {
     kind: "visit", sourceKey: "specialist", sourceRecordKey: "visit-01",
     occurredOn: "2026-09-30", title: "Initial specialty consultation",
-    summary: "Documented appointment goals, prior visits and questions to revisit at follow-up.",
+    previousSummary: "Documented appointment goals, prior visits and questions to revisit at follow-up.",
+    summary: "Reviewed the primary care referral and when fatigue first affected day-to-day activities. The patient planned to bring a short symptom log and copies of lab reports to the follow-up.",
   },
   {
     kind: "lab", sourceKey: "lab", sourceRecordKey: "lab-01",
@@ -61,12 +64,27 @@ const dataset = [
   {
     kind: "visit", sourceKey: "primary", sourceRecordKey: "visit-01",
     occurredOn: "2026-09-08", title: "Primary care appointment",
-    summary: "Recorded the visit history and provided a referral for a specialty consultation.",
+    previousSummary: "Recorded the visit history and provided a referral for a specialty consultation.",
+    summary: "The patient reported feeling unusually tired for several weeks, especially after lunch. The clinician documented when symptoms started and placed a referral for a specialty consultation.",
   },
 ];
 
+const sampleEntries = fixtureSchema.parse(dataset);
+
+// Refresh the original fictional summaries in API results without changing record IDs.
+export function sampleVisitSummary(record: RecordSummary, sourceRecordKey: string, storedSummary: string) {
+  const entry = sampleEntries.find((entry) => entry.kind === "visit"
+    && entry.sourceKey === record.source.key
+    && sampleSources[entry.sourceKey] === record.source.name
+    && entry.sourceRecordKey === sourceRecordKey
+    && entry.occurredOn === record.occurredOn
+    && entry.previousSummary === storedSummary);
+
+  return entry?.kind === "visit" ? entry.summary : storedSummary;
+}
+
 export function loadSampleDataset() {
-  return fixtureSchema.parse(dataset).map((entry) => ({
+  return sampleEntries.map((entry) => ({
     sourceKey: entry.sourceKey,
     sourceName: sampleSources[entry.sourceKey],
     sourceRecordKey: entry.sourceRecordKey,
