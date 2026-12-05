@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { requestError, useTRPC, useTRPCClient } from "@/lib/trpc/client";
 
+const appointmentDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
+
 export function VisitBriefs() {
   const trpc = useTRPC();
   const client = useTRPCClient();
@@ -39,16 +41,17 @@ export function VisitBriefs() {
   const items = drafts.data?.pages.flatMap(({ items }) => items) ?? [];
 
   return (
-    <section aria-labelledby="visit-briefs" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="visit-briefs" className="flex items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl"><ClipboardList size={21} className="text-primary" aria-hidden="true" /> Visit briefs</h2>
-        <Button disabled={create.isPending || create.isSuccess} onClick={() => {
-          draftId.current ??= crypto.randomUUID();
-          create.mutate({ clientDraftId: draftId.current });
-        }}>
-          <Plus size={17} aria-hidden="true" /> {create.isPending || create.isSuccess ? "Opening draft…" : "New brief"}
-        </Button>
+    <section aria-labelledby="visit-briefs" className="min-w-0 space-y-5 border-t pt-7 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8 xl:pl-10">
+      <div>
+        <h2 id="visit-briefs" className="font-serif text-3xl leading-none tracking-tight sm:text-4xl">Visit briefs</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Records and questions to take to an appointment.</p>
       </div>
+      <Button disabled={create.isPending || create.isSuccess} onClick={() => {
+        draftId.current ??= crypto.randomUUID();
+        create.mutate({ clientDraftId: draftId.current });
+      }}>
+        <Plus size={17} aria-hidden="true" /> {create.isPending || create.isSuccess ? "Opening draft…" : "New brief"}
+      </Button>
       {create.isError && <Feedback tone="error">{requestError(create.error, "Could not create the brief. Try again.")}</Feedback>}
       {drafts.isPending && <Feedback tone="loading">Loading briefs&hellip;</Feedback>}
       {drafts.isError && (
@@ -58,19 +61,23 @@ export function VisitBriefs() {
         </div>
       )}
       {drafts.isSuccess && !items.length && (
-        <Card className="border-dashed bg-background p-5"><p className="font-semibold">No saved briefs</p><p className="mt-1 text-sm leading-6 text-muted-foreground">Start a brief to organize records and questions for your next visit.</p></Card>
+        <Card className="border-dashed bg-background p-5 shadow-none">
+          <ClipboardList size={20} className="text-primary" aria-hidden="true" />
+          <h3 className="mt-3 font-serif text-xl">No saved briefs</h3>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">Start with a question for your clinician or add records from your timeline.</p>
+        </Card>
       )}
       {items.length > 0 && (
-        <ul className="space-y-2">
+        <ul className="divide-y rounded-lg border bg-card">
           {items.map((brief) => {
             const href = "/workspace/briefs/" + brief.id;
             return (
               <li key={brief.id}>
-                <a href={href} className="flex min-h-18 items-center gap-3 rounded-xl border bg-card p-3.5 shadow-xs hover:border-primary/50 hover:bg-muted/40">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-primary"><ClipboardList size={18} aria-hidden="true" /></span>
+                <a href={href} className="flex min-h-18 items-center gap-3 px-4 py-3 hover:bg-muted/45 focus-visible:outline-offset-[-3px]">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground"><ClipboardList size={18} aria-hidden="true" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block wrap-anywhere font-semibold">{brief.title}</span>
-                    {brief.appointmentOn && <span className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays size={14} aria-hidden="true" /> <time dateTime={brief.appointmentOn}>{brief.appointmentOn}</time></span>}
+                    {brief.appointmentOn && <span className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays size={14} aria-hidden="true" /> <time dateTime={brief.appointmentOn}>{appointmentDate.format(new Date(`${brief.appointmentOn}T00:00:00Z`))}</time></span>}
                   </span>
                   <ChevronRight size={17} className="shrink-0 text-primary" aria-hidden="true" />
                 </a>

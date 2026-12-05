@@ -1,13 +1,12 @@
 "use client";
 
-import { LockKeyhole } from "lucide-react";
+import { ArrowRight, ClipboardList } from "lucide-react";
 import Link from "next/link";
 import { RelayHeader } from "@/components/relay-header";
 import { Feedback } from "@/components/ui/feedback";
 import { useActionState, useState } from "react";
 import { login, signup } from "@/app/auth/actions";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { minimumPasswordLength } from "@/lib/auth/settings";
 
@@ -20,16 +19,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   return (
     <>
       <RelayHeader />
-      <main className="mx-auto max-w-md px-4 py-8 sm:py-15">
-        <Card className="p-5 sm:p-8">
-          <span className="mb-4 grid size-10 place-items-center rounded-lg bg-muted text-primary">
-            <LockKeyhole size={19} aria-hidden="true" />
-          </span>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+      <main className="mx-auto grid max-w-5xl items-start gap-8 px-4 py-10 sm:px-8 sm:py-14 md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] md:gap-8 lg:gap-14">
+        <section aria-labelledby="auth-title" className="min-w-0">
+          <h1 id="auth-title" className="font-serif text-6xl leading-[0.92] tracking-tight sm:text-7xl">{title}</h1>
+          <p className="mt-4 max-w-[44ch] text-base leading-7 text-muted-foreground">
             {isSignup ? "Set up a private workspace to prepare for specialist visits." : "Continue to your health timeline and saved visit briefs."}
           </p>
-          <form action={action} className="mt-6 grid gap-5">
+          <form action={action} className="mt-6 grid max-w-md gap-5 border-t border-foreground/30 pt-6">
             <div className="grid gap-2">
               <label htmlFor="email" className="text-sm font-medium">Email</label>
               <Input
@@ -60,13 +56,14 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               )}
             </div>
             {message && <Feedback tone="error">{message}</Feedback>}
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" disabled={pending} className="justify-self-start">
               {pending
                 ? (isSignup ? "Creating account…" : "Signing in…")
                 : (isSignup ? "Create account" : "Sign in")}
+              {!pending && <ArrowRight size={17} aria-hidden="true" />}
             </Button>
           </form>
-          <p className="mt-6 border-t pt-5 text-sm text-muted-foreground">
+          <p className="mt-6 max-w-md border-t pt-5 text-sm text-muted-foreground">
             {isSignup ? "Already have an account? " : "New to Relay? "}
             <Link
               className="font-semibold text-primary underline underline-offset-4"
@@ -75,7 +72,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               {isSignup ? "Sign in" : "Create an account"}
             </Link>
           </p>
-        </Card>
+        </section>
+        <aside aria-label="Sample visit brief" className="rounded-xl bg-accent px-5 py-6 text-accent-foreground sm:px-7 sm:py-8">
+          <ClipboardList size={25} strokeWidth={1.7} aria-hidden="true" />
+          <h2 className="mt-4 font-serif text-4xl leading-none tracking-tight">Try it with sample records.</h2>
+          <p className="mt-3 max-w-[34ch] text-sm leading-6">Use fictional visits and lab results to make your first visit brief.</p>
+          <Link href="/#sample-brief" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold underline underline-offset-4">
+            See a sample brief <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </aside>
       </main>
     </>
   );

@@ -1,6 +1,7 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { BriefDate, PrintableBrief } from "@/components/printable-brief";
 import { ArrowDown, ArrowLeft, ArrowUp, ClipboardList, Plus, Printer, Save, Trash2 } from "lucide-react";
 import { Feedback } from "@/components/ui/feedback";
 import { TRPCClientError } from "@trpc/client";
@@ -94,7 +95,8 @@ function RecordPicker({ selected, onChange }: { selected: RecordSummary[]; onCha
                       ? [...selected, record] : selected.filter(({ id }) => record.id !== id))} />
                   <span>
                     <span className="block wrap-anywhere font-medium">{record.title}</span>
-                    <span className="block text-sm text-muted-foreground">{record.source.name} &middot; <time dateTime={record.occurredOn}>{record.occurredOn}</time></span>
+                    <span className="block text-sm text-muted-foreground">{record.kind === "lab" ? "Lab result" : "Visit"} &middot; <BriefDate date={record.occurredOn} /></span>
+                    <span className="block text-sm text-muted-foreground">{record.source.name}</span>
                   </span>
                 </label>
               </li>
@@ -123,6 +125,15 @@ function EditorForm({ initial }: { initial: Brief }) {
   const router = useRouter();
 
   const dirty = comparableDraft(draft) !== comparableDraft(draftFrom(saved));
+  const details = useQueries({ queries: draft.records.map(({ id }) =>
+    trpc.records.get.queryOptions({ id }, {
+      initialData: () => {
+        const record = saved.records.find((item) => item.id === id);
+        return record ? { record } : undefined;
+      },
+    })
+  ) });
+  const previewRecords = draft.records.map((record, index) => details[index].data?.record ?? record);
 
   useEffect(() => {
     if (!dirty) return;
@@ -191,9 +202,10 @@ function EditorForm({ initial }: { initial: Brief }) {
   return (
     <>
       <Button type="button" variant="ghost" onClick={backToWorkspace} disabled={busy}><ArrowLeft size={17} aria-hidden="true" /> Back to workspace</Button>
-      <div className="mb-6 mt-3 rounded-2xl border bg-muted px-4 py-5 sm:px-6">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Visit brief editor</h1>
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">Organize the records and questions you want to bring to your appointment.</p>
+      <div className="mb-7 mt-4 border-b pb-6">
+        <h1 className="font-serif text-4xl tracking-tight sm:text-5xl">Prepare your visit brief</h1>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">Choose the records and questions you want to bring to your appointment.</p>
+        <a className="mt-3 inline-block text-sm font-semibold text-primary underline underline-offset-4 lg:hidden" href="#live-preview">Jump to live preview</a>
       </div>
       {conflict && (
         <Card className="mb-4 space-y-3 border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
@@ -208,8 +220,8 @@ function EditorForm({ initial }: { initial: Brief }) {
         event.preventDefault();
         if (!busy && !conflict) submit();
       }}>
-        <fieldset disabled={busy} className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div className="min-w-0 space-y-5">
+        <div className="grid min-w-0 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <fieldset disabled={busy} className="min-w-0 space-y-5">
             <Card className="space-y-4 p-4 sm:p-5">
               <h2 className="text-xl font-semibold">Appointment details</h2>
               <label className="grid gap-2 text-sm font-medium">Brief title
@@ -228,7 +240,7 @@ function EditorForm({ initial }: { initial: Brief }) {
               {draft.questions.map((question, index) => (
                 <div key={index} className="space-y-2 rounded-lg border bg-background p-3">
                   <label className="grid gap-2 text-sm font-medium">Question {index + 1}
-                    <Input value={question} maxLength={briefLimits.questionText} onChange={(event) =>
+                    <textarea className="min-h-19 rounded-lg border border-input-border bg-card p-3 text-base font-normal focus-visible:outline-primary" placeholder="What should I ask at my follow-up?" value={question} maxLength={briefLimits.questionText} onChange={(event) =>
                       setDraft({ ...draft, questions: draft.questions.map((value, position) => position === index ? event.target.value : value) })} />
                   </label>
                   <OrderControls index={index} length={draft.questions.length} label={"question " + (index + 1)}
@@ -239,9 +251,17 @@ function EditorForm({ initial }: { initial: Brief }) {
               <Button type="button" variant="outline" disabled={draft.questions.length >= briefLimits.questions} onClick={() =>
                 setDraft({ ...draft, questions: [...draft.questions, ""] })}><Plus size={17} aria-hidden="true" /> Add question</Button>
             </Card>
-          </div>
           <RecordPicker selected={draft.records} onChange={(records) => setDraft({ ...draft, records })} />
-        </fieldset>
+          </fieldset>
+          <aside id="live-preview" tabIndex={-1} className="min-w-0 lg:sticky lg:top-3">
+            <div className="mb-3 flex items-center justify-between border-b pb-2">
+              <h2 className="text-sm font-semibold">Live preview</h2>
+              <span className="text-xs text-muted-foreground">{dirty ? "Unsaved draft" : "Saved version"}</span>
+            </div>
+            <PrintableBrief draft brief={{ ...draft, records: previewRecords }} />
+            {details.some((detail) => detail.isError) && <p role="status" className="mt-2 text-sm">Some record details could not load. The print view uses the complete saved records.</p>}
+          </aside>
+        </div>
         <div className="relay-editor-actions sticky bottom-2 z-10 space-y-2 rounded-xl border bg-card p-3 shadow-sm sm:bottom-4 sm:p-4">
           {!!validation.length && <Feedback tone="error"><ul className="max-h-20 list-disc overflow-auto pl-4">
             {[...new Set(validation)].map((issue) => <li key={issue}>{issue}</li>)}
@@ -253,11 +273,11 @@ function EditorForm({ initial }: { initial: Brief }) {
             : notice && <Feedback tone="success">{notice}</Feedback>}
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" disabled={busy || conflict || !dirty}><Save size={16} aria-hidden="true" /> {save.isPending ? "Saving…" : "Save brief"}</Button>
-            {canPrintBrief(saved) ? (
+            {canPrintBrief(saved) && !dirty ? (
               <Link className={buttonVariants("outline")} href={"/briefs/" + saved.id + "/print"}
-                target="_blank" rel="noopener" prefetch={false}><Printer size={16} aria-hidden="true" /> Print / Save as PDF</Link>
+                target="_blank" rel="noopener" prefetch={false}><Printer size={16} aria-hidden="true" /> Open print view</Link>
             ) : (
-              <Button type="button" variant="outline" disabled><Printer size={16} aria-hidden="true" /> Print / Save as PDF</Button>
+              <Button type="button" variant="outline" disabled><Printer size={16} aria-hidden="true" /> Open print view</Button>
             )}
             <Button type="button" variant="danger" className="sm:ml-auto" disabled={busy || conflict} onClick={() => {
               if (window.confirm(dirty ? "Delete this saved brief and discard your unsaved edits?" : "Delete this brief?")) {
@@ -267,7 +287,7 @@ function EditorForm({ initial }: { initial: Brief }) {
             }}><Trash2 size={16} aria-hidden="true" /> {remove.isPending ? "Deleting…" : "Delete brief"}</Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            {canPrintBrief(saved) ? "Print opens the latest saved brief in a new tab."
+            {dirty ? "Save your changes to print this version." : canPrintBrief(saved) ? "The print view opens in a new tab."
               : "Save at least one selected record or question to enable printing."}
           </p>
         </div>
