@@ -51,15 +51,15 @@ export function BriefNote({ onApply }: { onApply: (suggestion: Suggestion) => bo
   const polish = useMutation({
     mutationFn: async (original: Suggestion) => {
       if (!engine.current) return original;
-      const { polishBriefNote } = await import("@/lib/briefs/local-model");
-      const { title, question } = await polishBriefNote(engine.current.engine, original.questions[0] ?? note.trim());
-      return { ...original, title, questions: question ? [question, ...original.questions.slice(1)] : original.questions };
+      const { suggestBriefTitle } = await import("@/lib/briefs/local-model");
+      const title = await suggestBriefTitle(engine.current.engine, original.questions[0] ?? note.trim());
+      return { ...original, title };
     },
     onSuccess: (result) => {
       setSuggestion(result);
-      setStatus("Local AI wording is ready to review.");
+      setStatus("Local AI title is ready to review.");
     },
-    onError: () => setStatus("Local AI could not revise this note. Your original suggestion is ready to use."),
+    onError: () => setStatus("Local AI could not suggest a title. Your original draft is ready to use."),
   });
 
   return (
@@ -92,13 +92,13 @@ export function BriefNote({ onApply }: { onApply: (suggestion: Suggestion) => bo
             <Button type="button" variant="outline" onClick={() => {
               if (onApply(suggestion)) setStatus("Draft updated. Review it and save when ready.");
             }}>Use this draft <ArrowRight size={16} aria-hidden="true" /></Button>
-            {ready && <Button type="button" variant="ghost" disabled={polish.isPending} onClick={() => polish.mutate(suggestion)}>{polish.isPending ? "Revising…" : "Revise wording with local AI"}</Button>}
+            {ready && <Button type="button" variant="ghost" disabled={polish.isPending} onClick={() => polish.mutate(suggestion)}>{polish.isPending ? "Drafting title…" : "Suggest a title with local AI"}</Button>}
           </div>
         </div>
       )}
       {!ready && <details className="mt-4 text-sm">
         <summary className="cursor-pointer font-semibold">Optional local AI</summary>
-        <p className="my-2">Download a model to revise wording on this device (about 290 MB). Your note stays in this browser during generation.</p>
+        <p className="my-2">Download a model to suggest a title on this device (about 290 MB). Your note stays in this browser during generation.</p>
         <Button type="button" variant="outline" disabled={localModel.isPending} onClick={() => localModel.mutate()}>Load local model</Button>
         {localModel.isPending && <p role="status" className="mt-2 wrap-anywhere">{progress || "Starting the model download…"}</p>}
       </details>}

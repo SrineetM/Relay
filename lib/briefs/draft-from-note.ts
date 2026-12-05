@@ -7,7 +7,10 @@ const includes = (text: string, phrase: string) => !!phrase && (" " + text + " "
 
 export function draftFromNote(note: string, timeline: RecordSummary[]) {
   const questions = Array.from(note.matchAll(/(?:^|(?<=[.!?]))\s*([^.!?]+\?)/g), ([full]) => full.trim());
-  const text = normalize(questions.reduce((remaining, question) => remaining.replace(question, ""), note));
+  const instructions = questions.reduce((remaining, question) => remaining.replace(question, ""), note);
+  const indirect = instructions.match(/(?:^|(?<=[.!?]))\s*(?:i (?:want|would like) to ask about|ask about)\s+([^.!?]+)/i);
+  if (indirect) questions.push(`Can we discuss ${indirect[1].trim()}?`);
+  const text = normalize(indirect ? instructions.replace(indirect[0], "") : instructions);
   const named = timeline.filter((record) => includes(text, normalize(record.title)));
   const matched = new Set<string>();
   const ambiguous = new Set<string>();
