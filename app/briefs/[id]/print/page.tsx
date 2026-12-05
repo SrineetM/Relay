@@ -10,7 +10,7 @@ import { briefGetInput } from "@/lib/briefs/contracts";
 import { canPrintBrief } from "@/lib/briefs/print";
 import { createClient } from "@/lib/supabase/server";
 import { appRouter } from "@/server/api/root";
-import { db } from "@/server/db/client";
+import { getDatabase } from "@/server/db/client";
 import "./print.css";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export const metadata = { title: "Print visit brief | Relay", robots: { index: f
 
 async function readSavedBrief(id: string, userId: string) {
   try {
-    const { brief } = await appRouter.createCaller({ userId, db }).briefs.get({ id });
+    const { brief } = await appRouter.createCaller({ userId, db: getDatabase() }).briefs.get({ id });
     return brief;
   } catch (error) {
     if (error instanceof TRPCError && error.code === "NOT_FOUND") notFound();

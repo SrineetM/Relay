@@ -6,13 +6,13 @@ import {
   briefCreateInput, briefDeleteInput, briefGetInput, briefListInput, briefOutput,
   briefsPageSchema, briefUpdateInput,
 } from "@/lib/briefs/contracts";
-import type { db } from "@/server/db/client";
+import type { RelayDatabase } from "@/server/db/client";
 import { briefQuestions, briefRecords, healthRecords, visitBriefs } from "@/server/db/schema";
 import { readBriefCursor, signBriefCursor } from "./record-cursor";
 import { detailSelection, toHealthRecord } from "./record-shapes";
 import { authenticatedProcedure, router } from "./trpc";
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type Transaction = Parameters<Parameters<RelayDatabase["transaction"]>[0]>[0];
 type BriefRow = typeof visitBriefs.$inferSelect;
 
 function briefScope(ownerId: string, id: string) {

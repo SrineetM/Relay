@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { createClient } from "@/lib/supabase/server";
 import { appRouter } from "@/server/api/root";
-import { db } from "@/server/db/client";
+import { getDatabase } from "@/server/db/client";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,8 @@ function handler(request: Request) {
       if (error?.status && error.status >= 500) {
         throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
       }
-      return { userId: error ? null : data.user?.id ?? null, db };
+      if (error || !data.user) return { userId: null, db: null };
+      return { userId: data.user.id, db: getDatabase() };
     },
     responseMeta() {
       return { headers: { "Cache-Control": "private, no-store" } };
