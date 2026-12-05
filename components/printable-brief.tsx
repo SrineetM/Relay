@@ -28,8 +28,12 @@ export function PrintableBrief({ brief, draft = false }: { brief: BriefDocument;
           {brief.clinicianName && <div><dt className="text-muted-foreground">Clinician</dt><dd>{brief.clinicianName}</dd></div>}
         </dl>}
       </header>
+      {questions.length > 0 && <section className="brief-print-section mt-5" aria-label="Questions for my specialist">
+        <SectionTitle className="font-serif text-xl">Questions for my specialist</SectionTitle>
+        <ol className="mt-2 ml-5 list-decimal space-y-1.5 text-sm">{questions.map((question, index) => <li className="brief-print-item pl-1" key={index}>{question}</li>)}</ol>
+      </section>}
       {brief.records.length > 0 && (
-        <section className="brief-print-section mt-5" aria-label="Selected health records">
+        <section className={questions.length > 0 ? "brief-print-section mt-5 border-t pt-4" : "brief-print-section mt-5"} aria-label="Selected health records">
           <SectionTitle className="font-serif text-xl">Selected health records</SectionTitle>
           <ul className="divide-y">
             {brief.records.map((record) => (
@@ -44,10 +48,6 @@ export function PrintableBrief({ brief, draft = false }: { brief: BriefDocument;
           </ul>
         </section>
       )}
-      {questions.length > 0 && <section className="brief-print-section mt-5 border-t pt-4" aria-label="Questions for my specialist">
-        <SectionTitle className="font-serif text-xl">Questions for my specialist</SectionTitle>
-        <ol className="mt-2 ml-5 list-decimal space-y-1.5 text-sm">{questions.map((question, index) => <li className="brief-print-item pl-1" key={index}>{question}</li>)}</ol>
-      </section>}
       {draft && !brief.records.length && !questions.length && <p className="my-8 text-sm text-muted-foreground">Your selected records and questions will appear here.</p>}
       {brief.records.length > 0 && <footer className="mt-5 border-t pt-3 text-xs text-muted-foreground">Prepared with fictional sample records.</footer>}
     </article>

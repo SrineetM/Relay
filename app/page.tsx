@@ -27,7 +27,11 @@ function SampleBrief() {
           <h2 id="sample-title" className="font-serif text-4xl leading-none tracking-tight sm:text-5xl">Specialist follow-up</h2>
           <p className="mt-2 text-sm text-muted-foreground">Cedar Bridge Specialty Clinic</p>
         </header>
-        <section aria-labelledby="sample-records-title" className="mt-4">
+        <section aria-labelledby="sample-questions-title" className="mt-4">
+          <h3 id="sample-questions-title" className="text-sm font-semibold text-primary">Question for my specialist</h3>
+          <p className="mt-1 text-sm leading-5">Which results should we review at my next visit?</p>
+        </section>
+        <section aria-labelledby="sample-records-title" className="mt-3 border-t pt-3">
           <h3 id="sample-records-title" className="text-sm font-semibold text-primary">Selected records</h3>
           <ul className="mt-1 divide-y">
             {records.map((record) => {
@@ -55,10 +59,6 @@ function SampleBrief() {
               );
             })}
           </ul>
-        </section>
-        <section aria-labelledby="sample-questions-title" className="mt-2 border-t pt-3">
-          <h3 id="sample-questions-title" className="text-sm font-semibold text-primary">Question for my specialist</h3>
-          <p className="mt-1 text-sm leading-5">Which results should we review at my next visit?</p>
         </section>
       </article>
     </figure>
