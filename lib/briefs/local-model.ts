@@ -4,7 +4,7 @@ const localBriefModel = "Qwen2.5-0.5B-Instruct-q4f32_1-MLC";
 
 const copySchema = z.object({
   title: z.string().trim().min(1).max(80),
-  questions: z.array(z.string().trim().min(1).max(140).endsWith("?")).max(5),
+  question: z.string().trim().max(139),
 });
 
 type LocalEngine = Awaited<ReturnType<typeof import("@mlc-ai/web-llm").CreateWebWorkerMLCEngine>>;
@@ -26,19 +26,21 @@ export async function loadBriefModel(progress: (label: string) => void) {
 export async function polishBriefNote(engine: LocalEngine, note: string) {
   const result = await engine.chat.completions.create({
     messages: [
-      { role: "system", content: "Extract a brief generic appointment title and up to five questions the patient explicitly wants to ask. Preserve intent. Do not add new topics, medical facts, advice, or medications. Use an empty array if there are no questions. Return JSON." },
+      { role: "system", content: "Return JSON with a short visit title and the first question the patient wants to ask. Use an empty string if they have no question. Preserve their intent and add no facts or advice." },
       { role: "user", content: note },
     ],
     response_format: {
       type: "json_object",
       schema: JSON.stringify({
         type: "object",
-        properties: { title: { type: "string" }, questions: { type: "array", items: { type: "string" } } },
-        required: ["title", "questions"],
+        properties: { title: { type: "string" }, question: { type: "string" } },
+        required: ["title", "question"],
+        additionalProperties: false,
       }),
     },
     temperature: 0,
-    max_tokens: 180,
+    max_tokens: 100,
   });
-  return copySchema.parse(JSON.parse(result.choices[0]?.message.content ?? ""));
+  const { title, question } = copySchema.parse(JSON.parse(result.choices[0]?.message.content ?? ""));
+  return { title, question: question && (question.endsWith("?") ? question : question.replace(/[.!]$/, "") + "?") };
 }

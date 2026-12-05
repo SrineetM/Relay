@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { BriefDate } from "@/components/printable-brief";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { draftFromNote, exampleBriefNote } from "@/lib/briefs/draft-from-note";
@@ -51,8 +52,8 @@ export function BriefNote({ onApply }: { onApply: (suggestion: Suggestion) => bo
     mutationFn: async (original: Suggestion) => {
       if (!engine.current) return original;
       const { polishBriefNote } = await import("@/lib/briefs/local-model");
-      const copy = await polishBriefNote(engine.current.engine, note.trim());
-      return { ...original, title: copy.title, questions: copy.questions.length ? copy.questions : original.questions };
+      const { title, question } = await polishBriefNote(engine.current.engine, original.questions[0] ?? note.trim());
+      return { ...original, title, questions: question ? [question, ...original.questions.slice(1)] : original.questions };
     },
     onSuccess: (result) => {
       setSuggestion(result);
@@ -65,6 +66,7 @@ export function BriefNote({ onApply }: { onApply: (suggestion: Suggestion) => bo
     <Card className="mb-6 border-primary/30 bg-accent p-4 sm:p-6">
       <div className="flex items-center gap-2 text-primary"><Sparkles size={19} aria-hidden="true" /><h2 className="font-serif text-3xl leading-tight">Draft from a note</h2></div>
       <label htmlFor="brief-note" className="mt-2 block text-sm">Tell Relay which records and questions you want to bring.</label>
+      {timeline.data?.nextCursor && <p className="mt-1 text-sm text-muted-foreground">Drafting searches your 100 most recent records. You can select older records below.</p>}
       <textarea id="brief-note" rows={3} maxLength={700} value={note} disabled={polish.isPending}
         placeholder="Include my last Cedar Bridge visit and the hemoglobin result…"
         className="mt-3 w-full resize-y rounded-lg border border-input-border bg-card p-3 text-base"
@@ -82,12 +84,12 @@ export function BriefNote({ onApply }: { onApply: (suggestion: Suggestion) => bo
       {suggestion && (
         <div className="mt-4 space-y-2 rounded-lg border bg-card p-4">
           <p className="font-semibold wrap-anywhere">{suggestion.title}</p>
-          {suggestion.records.length > 0 ? <ul className="list-disc pl-5 text-sm">{suggestion.records.map((record) => <li key={record.id}>{record.title} · {record.occurredOn}</li>)}</ul> :
+          {suggestion.records.length > 0 ? <ul className="list-disc pl-5 text-sm">{suggestion.records.map((record) => <li key={record.id}>{record.title} · <BriefDate date={record.occurredOn} /></li>)}</ul> :
             <p className="text-sm text-muted-foreground">No records matched. You can select them below.</p>}
           {suggestion.ambiguous.length > 0 && <p className="text-sm">Choose the matching record below for {suggestion.ambiguous.join(", ")}.</p>}
           {suggestion.questions.map((question, index) => <p key={index} className="text-sm wrap-anywhere">{question}</p>)}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" disabled={polish.isPending} onClick={() => {
+            <Button type="button" variant="outline" onClick={() => {
               if (onApply(suggestion)) setStatus("Draft updated. Review it and save when ready.");
             }}>Use this draft <ArrowRight size={16} aria-hidden="true" /></Button>
             {ready && <Button type="button" variant="ghost" disabled={polish.isPending} onClick={() => polish.mutate(suggestion)}>{polish.isPending ? "Revising…" : "Revise wording with local AI"}</Button>}
