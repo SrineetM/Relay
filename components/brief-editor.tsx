@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BriefDate, PrintableBrief } from "@/components/printable-brief";
+import { BriefNote } from "@/components/brief-note";
 import { ArrowDown, ArrowLeft, ArrowUp, ClipboardList, Plus, Printer, Save, Trash2 } from "lucide-react";
 import { Feedback } from "@/components/ui/feedback";
 import { TRPCClientError } from "@trpc/client";
@@ -50,7 +51,12 @@ function OrderControls({ index, length, label, onMove, onRemove }: {
   );
 }
 
-function RecordPicker({ selected, onChange }: { selected: RecordSummary[]; onChange: (records: RecordSummary[]) => void }) {
+function RecordPicker({ selected, onChange, canAddQuestion, onAddQuestion }: {
+  selected: RecordSummary[];
+  onChange: (records: RecordSummary[]) => void;
+  canAddQuestion: boolean;
+  onAddQuestion: (title: string) => void;
+}) {
   const trpc = useTRPC();
   const client = useTRPCClient();
   const timeline = useInfiniteQuery(timelineQueryOptions(trpc, client, {}));
@@ -67,6 +73,9 @@ function RecordPicker({ selected, onChange }: { selected: RecordSummary[]; onCha
               <OrderControls index={index} length={selected.length} label={record.title}
                 onMove={(offset) => onChange(move(selected, index, offset))}
                 onRemove={() => onChange(selected.filter(({ id }) => record.id !== id))} />
+              <Button type="button" variant="ghost" disabled={!canAddQuestion} onClick={() => onAddQuestion(record.title)}>
+                <Plus size={14} aria-hidden="true" /> Ask about this record
+              </Button>
             </li>
           ))}
         </ol>
@@ -216,6 +225,26 @@ function EditorForm({ initial }: { initial: Brief }) {
           {reload.isError && <Feedback tone="error">{requestError(reload.error, "Could not load the latest brief.")}</Feedback>}
         </Card>
       )}
+      <fieldset disabled={busy || conflict} className="mb-5 min-w-0">
+        <BriefNote onApply={(suggestion) => {
+          const records = new Map(draft.records.map((record) => [record.id, record]));
+          for (const record of suggestion.records) records.set(record.id, record);
+          const questions = [...new Set([...draft.questions, ...suggestion.questions])];
+          if (records.size > briefLimits.records || questions.length > briefLimits.questions) {
+            setValidation(["Remove some records or questions before applying this suggestion."]);
+            return false;
+          }
+          setValidation([]);
+          setDraft({
+            ...draft,
+            title: draft.title === "Specialist visit" && saved.revision === 1
+              ? suggestion.title : draft.title,
+            records: [...records.values()],
+            questions,
+          });
+          return true;
+        }} />
+      </fieldset>
       <form className="space-y-5" onSubmit={(event) => {
         event.preventDefault();
         if (!busy && !conflict) submit();
@@ -251,7 +280,12 @@ function EditorForm({ initial }: { initial: Brief }) {
               <Button type="button" variant="outline" disabled={draft.questions.length >= briefLimits.questions} onClick={() =>
                 setDraft({ ...draft, questions: [...draft.questions, ""] })}><Plus size={17} aria-hidden="true" /> Add question</Button>
             </Card>
-          <RecordPicker selected={draft.records} onChange={(records) => setDraft({ ...draft, records })} />
+          <RecordPicker selected={draft.records} onChange={(records) => setDraft({ ...draft, records })}
+            canAddQuestion={draft.questions.length < briefLimits.questions} onAddQuestion={(title) => {
+              const question = `What should we review about ${title}?`;
+              const text = question.length <= briefLimits.questionText ? question : "What should we review about this record?";
+              if (!draft.questions.includes(text)) setDraft({ ...draft, questions: [...draft.questions, text] });
+            }} />
           </fieldset>
           <aside id="live-preview" tabIndex={-1} className="min-w-0 lg:sticky lg:top-3">
             <div className="mb-3 flex items-center justify-between border-b pb-2">

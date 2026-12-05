@@ -1,5 +1,6 @@
 import type { HealthRecord, RecordSummary } from "@/lib/records/contracts";
 import { healthRecords } from "@/server/db/schema";
+import { sampleVisitSummary } from "./sample-dataset";
 
 export const summarySelection = {
   id: healthRecords.id,
@@ -11,6 +12,7 @@ export const summarySelection = {
 
 export const detailSelection = {
   ...summarySelection,
+  sourceRecordKey: healthRecords.sourceRecordKey,
   visitSummary: healthRecords.visitSummary,
   labValue: healthRecords.labValue,
   labUnit: healthRecords.labUnit,
@@ -18,10 +20,10 @@ export const detailSelection = {
 };
 
 export function toHealthRecord(row: RecordSummary & Pick<typeof healthRecords.$inferSelect,
-  "visitSummary" | "labValue" | "labUnit" | "labReferenceRange">): HealthRecord {
-  const { visitSummary, labValue, labUnit, labReferenceRange, ...summary } = row;
+  "sourceRecordKey" | "visitSummary" | "labValue" | "labUnit" | "labReferenceRange">): HealthRecord {
+  const { sourceRecordKey, visitSummary, labValue, labUnit, labReferenceRange, ...summary } = row;
   if (summary.kind === "visit" && visitSummary !== null) {
-    return { ...summary, kind: "visit", summary: visitSummary };
+    return { ...summary, kind: "visit", summary: sampleVisitSummary(summary, sourceRecordKey, visitSummary) };
   }
   if (summary.kind === "lab" && labValue !== null && labUnit !== null) {
     return { ...summary, kind: "lab", value: labValue, unit: labUnit, referenceRange: labReferenceRange };

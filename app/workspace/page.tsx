@@ -3,6 +3,7 @@ import { RelayHeader } from "@/components/relay-header";
 import { redirect } from "next/navigation";
 import { VisitBriefs } from "@/components/visit-briefs";
 import { HealthTimeline } from "@/components/health-timeline";
+import { WorkspaceOverview } from "@/components/workspace-overview";
 import { LogoutForm } from "@/components/logout-form";
 import { createClient } from "@/lib/supabase/server";
 import { RelayQueryProvider } from "@/lib/trpc/client";
@@ -36,6 +37,7 @@ export default async function WorkspacePage() {
             </p>
           )}
         </div>
+        <WorkspaceOverview />
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:gap-10 xl:gap-14">
           <HealthTimeline />
           <VisitBriefs />
