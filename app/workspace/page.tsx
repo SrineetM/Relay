@@ -23,20 +23,20 @@ export default async function WorkspacePage() {
       <RelayHeader>
         <nav aria-label="Account"><LogoutForm /></nav>
       </RelayHeader>
-      <main className="mx-auto max-w-7xl px-4 pb-12 sm:px-8">
-        <div className="my-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-muted px-5 py-5 sm:my-7 sm:px-7">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Your workspace</h1>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">Review your timeline and prepare briefs for upcoming appointments.</p>
+      <main className="mx-auto max-w-7xl px-5 pt-9 pb-16 sm:px-8 sm:pt-13 lg:px-12">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 border-b pb-7 sm:mb-10 sm:pb-9">
+          <div className="min-w-0">
+            <h1 className="font-serif text-5xl leading-[0.97] tracking-tight sm:text-6xl lg:text-7xl">Your workspace</h1>
+            <p className="mt-4 max-w-xl text-base leading-7 text-muted-foreground">Review your health records and prepare a brief for your next specialist visit.</p>
           </div>
           {user.email && (
-            <p className="flex min-w-0 items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm text-muted-foreground">
-              <ShieldCheck size={17} className="shrink-0 text-primary" aria-hidden="true" />
-              <span className="min-w-0 break-all">Signed in as {user.email}</span>
+            <p className="flex min-w-0 max-w-full items-center gap-2 text-sm text-muted-foreground">
+              <ShieldCheck size={16} className="shrink-0 text-primary" aria-hidden="true" />
+              <span className="min-w-0 wrap-anywhere">{user.email}</span>
             </p>
           )}
         </div>
-        <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:gap-10 xl:gap-14">
           <HealthTimeline />
           <VisitBriefs />
         </div>
