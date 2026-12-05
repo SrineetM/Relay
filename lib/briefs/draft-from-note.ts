@@ -5,12 +5,15 @@ export const exampleBriefNote = "Include my last Cedar Bridge visit and the hemo
 const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const includes = (text: string, phrase: string) => !!phrase && (" " + text + " ").includes(" " + phrase + " ");
 
+const allRecordsRequest = /(?:^|[.!?]\s+)(?:please\s+)?(?:keep|include|add|use)\s+(?:everything|all(?:\s+(?:my|the))?(?:\s+(?:timeline\s+)?records)?)(?=[.!?,]|\s+(?:in|from|and)\b|$)/i;
+
 export function draftFromNote(note: string, timeline: RecordSummary[]) {
   const questions = Array.from(note.matchAll(/(?:^|(?<=[.!?]))\s*([^.!?]+\?)/g), ([full]) => full.trim());
   const instructions = questions.reduce((remaining, question) => remaining.replace(question, ""), note);
   const indirect = instructions.match(/(?:^|(?<=[.!?]))\s*(?:i (?:want|would like) to ask about|ask about)\s+([^.!?]+)/i);
   if (indirect) questions.push(`Can we discuss ${indirect[1].trim()}?`);
   const text = normalize(indirect ? instructions.replace(indirect[0], "") : instructions);
+  const includeAll = allRecordsRequest.test(instructions.trim());
   const named = timeline.filter((record) => includes(text, normalize(record.title)));
   const matched = new Set<string>();
   const ambiguous = new Set<string>();
@@ -36,11 +39,13 @@ export function draftFromNote(note: string, timeline: RecordSummary[]) {
     }
   }
 
-  const records = timeline.filter((record) => matched.has(record.id));
+  const records = includeAll ? [...timeline].sort((a, b) => b.occurredOn.localeCompare(a.occurredOn))
+    : timeline.filter((record) => matched.has(record.id));
   return {
     records,
     title: records.find((record) => record.kind === "visit" && record.title.length <= 80)?.title ?? "Specialist visit prep",
     questions: [...new Set(questions.filter((question) => question.length <= 140))].slice(0, 5),
-    ambiguous: [...ambiguous],
+    ambiguous: includeAll ? [] : [...ambiguous],
+    includeAll,
   };
 }

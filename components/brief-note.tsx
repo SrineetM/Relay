@@ -8,11 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { briefLimits } from "@/lib/briefs/contracts";
 import { draftFromNote, exampleBriefNote } from "@/lib/briefs/draft-from-note";
+import type { RecordSummary } from "@/lib/records/contracts";
 import { useTRPC } from "@/lib/trpc/client";
 
 type Suggestion = ReturnType<typeof draftFromNote>;
 
-export function BriefNote({ onApply }: { onApply: (suggestion: Suggestion) => boolean }) {
+export function BriefNote({ selected, onApply }: { selected: RecordSummary[]; onApply: (suggestion: Suggestion) => boolean }) {
   const trpc = useTRPC();
   const timeline = useQuery(trpc.records.list.queryOptions({ limit: 100 }));
   const [note, setNote] = useState("");
@@ -22,6 +23,7 @@ export function BriefNote({ onApply }: { onApply: (suggestion: Suggestion) => bo
     mutationFn: async (source: string) => {
       const records = timeline.data?.items ?? [];
       const fallback = draftFromNote(source, records);
+      if (fallback.includeAll) return { draft: fallback, status: "" };
       try {
         const response = await fetch("/api/brief-draft", {
           method: "POST",
@@ -33,17 +35,20 @@ export function BriefNote({ onApply }: { onApply: (suggestion: Suggestion) => bo
         const matches = draftFromNote([source, ...drafted.recordRequests].join(". "), records);
         return {
           draft: { ...matches, title: drafted.title, questions: [...new Set([...fallback.questions, ...drafted.questions])].slice(0, briefLimits.questions) },
-          fromAI: true,
+          status: "Groq draft ready to review.",
         };
       } catch {
-        return { draft: fallback, fromAI: false };
+        return { draft: fallback, status: "Groq is unavailable. Relay matched what it could from your note." };
       }
     },
-    onSuccess: ({ draft, fromAI }) => {
+    onSuccess: ({ draft, status }) => {
       setSuggestion(draft);
-      setStatus(fromAI ? "Groq draft ready to review." : "Groq is unavailable. Relay matched what it could from your note.");
+      setStatus(status);
     },
   });
+  const allMatches = suggestion?.includeAll
+    ? [...new Map([...selected, ...suggestion.records].map((record) => [record.id, record])).values()] : undefined;
+  const shownRecords = allMatches?.slice(0, briefLimits.records) ?? suggestion?.records ?? [];
 
   return (
     <Card className="mb-6 border-primary/30 bg-accent p-4 sm:p-6">
@@ -66,12 +71,13 @@ export function BriefNote({ onApply }: { onApply: (suggestion: Suggestion) => bo
       {suggestion && (
         <div className="mt-4 space-y-2 rounded-lg border bg-card p-4">
           <p className="font-semibold wrap-anywhere">{suggestion.title}</p>
-          {suggestion.records.length > 0 ? <ul className="list-disc pl-5 text-sm">{suggestion.records.map((record) => <li key={record.id}>{record.title} · <BriefDate date={record.occurredOn} /></li>)}</ul> :
+          {shownRecords.length > 0 ? <ul className="list-disc pl-5 text-sm">{shownRecords.map((record) => <li key={record.id}>{record.title} · <BriefDate date={record.occurredOn} /></li>)}</ul> :
             <p className="text-sm text-muted-foreground">No records matched. You can select them below.</p>}
           {suggestion.ambiguous.length > 0 && <p className="text-sm">Choose the matching record below for {suggestion.ambiguous.join(", ")}.</p>}
+          {allMatches && allMatches.length > briefLimits.records && <p className="text-sm">A brief holds up to {briefLimits.records} records. This keeps your selections and fills any open spots with the newest records. You can swap records below.</p>}
           {suggestion.questions.map((question) => <p key={question} className="text-sm wrap-anywhere">{question}</p>)}
           <Button type="button" variant="outline" onClick={() => {
-            if (onApply(suggestion)) setStatus("Draft added. Edit any details below, then save.");
+            if (onApply({ ...suggestion, records: shownRecords })) setStatus("Draft added. Edit any details below, then save.");
           }}>Use this draft <ArrowRight size={16} aria-hidden="true" /></Button>
         </div>
       )}

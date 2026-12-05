@@ -226,7 +226,7 @@ function EditorForm({ initial }: { initial: Brief }) {
         </Card>
       )}
       <fieldset disabled={busy || conflict} className="mb-5 min-w-0">
-        <BriefNote onApply={(suggestion) => {
+        <BriefNote selected={draft.records} onApply={(suggestion) => {
           const records = new Map(draft.records.map((record) => [record.id, record]));
           for (const record of suggestion.records) records.set(record.id, record);
           const questions = [...new Set([...draft.questions, ...suggestion.questions])];
