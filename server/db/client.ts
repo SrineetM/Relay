@@ -6,21 +6,26 @@ import * as relations from "./relations";
 import * as schema from "./schema";
 import { authUsers } from "./supabase-auth";
 
-const databaseUrl = process.env.DATABASE_URL;
-
-if (!databaseUrl) {
-  throw new Error("DATABASE_URL is required to use the Relay database.");
+function connectDatabase() {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    throw new Error("DATABASE_URL is required to use the Relay database.");
+  }
+  const client = postgres(databaseUrl, {
+    ssl: {
+      ca: process.env.DATABASE_CA_CERT?.replaceAll("\\n", "\n"),
+      rejectUnauthorized: true,
+    },
+    prepare: false,
+    max: 1,
+  });
+  return drizzle(client, { schema: { ...schema, ...relations, authUsers } });
 }
 
-const client = postgres(databaseUrl, {
-  ssl: {
-    ca: process.env.DATABASE_CA_CERT?.replaceAll("\\n", "\n"),
-    rejectUnauthorized: true,
-  },
-  prepare: false,
-  max: 1,
-});
+export type RelayDatabase = ReturnType<typeof connectDatabase>;
 
-export const db = drizzle(client, {
-  schema: { ...schema, ...relations, authUsers },
-});
+let database: RelayDatabase | undefined;
+
+export function getDatabase() {
+  return database ??= connectDatabase();
+}

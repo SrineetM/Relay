@@ -1,11 +1,10 @@
 import { initTRPC, TRPCError } from "@trpc/server";
 import { ZodError } from "zod";
-import type { db } from "@/server/db/client";
+import type { RelayDatabase } from "@/server/db/client";
 
-type Context = {
-  userId: string | null;
-  db: typeof db;
-};
+type Context =
+  | { userId: string; db: RelayDatabase }
+  | { userId: null; db: null };
 
 const t = initTRPC.context<Context>().create({
   errorFormatter({ shape, error }) {
@@ -21,8 +20,8 @@ const t = initTRPC.context<Context>().create({
 
 export const router = t.router;
 export const authenticatedProcedure = t.procedure.use(({ ctx, next }) => {
-  if (!ctx.userId) {
+  if (ctx.userId === null) {
     throw new TRPCError({ code: "UNAUTHORIZED", message: "Sign in to continue." });
   }
-  return next({ ctx: { userId: ctx.userId } });
+  return next({ ctx: { userId: ctx.userId, db: ctx.db } });
 });
