@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, ClipboardList, FlaskConical, History, Printer, Stethoscope } from "lucide-react";
+import { ArrowRight, ClipboardList, FlaskConical, History, Printer, Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { RelayHeader } from "@/components/relay-header";
 import { buttonVariants } from "@/components/ui/button";
@@ -85,7 +85,6 @@ export default function Home() {
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-2 sm:gap-3">
               <Link href="/signup" className={buttonVariants()}>Create account <ArrowRight size={17} aria-hidden="true" /></Link>
-              <Link href="#sample-brief" className={buttonVariants("ghost")}>See a sample brief <ArrowDown size={16} aria-hidden="true" /></Link>
             </div>
             <p className="mt-4 text-sm leading-5 text-muted-foreground">Try Relay with fictional visits and lab results.</p>
           </div>
