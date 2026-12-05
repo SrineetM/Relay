@@ -245,7 +245,7 @@ function EditorForm({ initial }: { initial: Brief }) {
           return true;
         }} />
       </fieldset>
-      <form className="space-y-5" onSubmit={(event) => {
+      <form id="manual-brief" className="space-y-5" onSubmit={(event) => {
         event.preventDefault();
         if (!busy && !conflict) submit();
       }}>
