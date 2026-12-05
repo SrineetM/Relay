@@ -13,7 +13,11 @@ import { useTRPC } from "@/lib/trpc/client";
 
 type Suggestion = ReturnType<typeof draftFromNote>;
 
-export function BriefNote({ selected, onApply }: { selected: RecordSummary[]; onApply: (suggestion: Suggestion) => boolean }) {
+export function BriefNote({ selected, onApply, onManual }: {
+  selected: RecordSummary[];
+  onApply: (suggestion: Suggestion) => boolean;
+  onManual: () => void;
+}) {
   const trpc = useTRPC();
   const timeline = useQuery(trpc.records.list.queryOptions({ limit: 100 }));
   const [note, setNote] = useState("");
@@ -66,7 +70,7 @@ export function BriefNote({ selected, onApply }: { selected: RecordSummary[]; on
         <Button type="button" variant="ghost" disabled={generate.isPending} onClick={() => {
           setNote(exampleBriefNote); setSuggestion(undefined); setStatus("");
         }}>Use example note</Button>
-        <a href="#manual-brief" className="px-3 py-2 text-sm font-semibold text-primary underline underline-offset-4">Edit manually</a>
+        <Button type="button" variant="outline" onClick={onManual}>Build manually</Button>
       </div>
       {suggestion && (
         <div className="mt-4 space-y-2 rounded-lg border bg-card p-4">
@@ -77,7 +81,7 @@ export function BriefNote({ selected, onApply }: { selected: RecordSummary[]; on
           {allMatches && allMatches.length > briefLimits.records && <p className="text-sm">A brief holds up to {briefLimits.records} records. This keeps your selections and fills any open spots with the newest records. You can swap records below.</p>}
           {suggestion.questions.map((question) => <p key={question} className="text-sm wrap-anywhere">{question}</p>)}
           <Button type="button" variant="outline" onClick={() => {
-            if (onApply({ ...suggestion, records: shownRecords })) setStatus("Draft added. Edit any details below, then save.");
+            if (!onApply({ ...suggestion, records: shownRecords })) setStatus("Open the manual editor to make room for more records or questions.");
           }}>Use this draft <ArrowRight size={16} aria-hidden="true" /></Button>
         </div>
       )}

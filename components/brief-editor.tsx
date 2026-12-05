@@ -8,7 +8,7 @@ import { Feedback } from "@/components/ui/feedback";
 import { TRPCClientError } from "@trpc/client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -128,6 +128,8 @@ function EditorForm({ initial }: { initial: Brief }) {
   const queryClient = useQueryClient();
   const [saved, setSaved] = useState(initial);
   const [draft, setDraft] = useState(() => draftFrom(initial));
+  const [step, setStep] = useState<"draft" | "edit">(initial.revision === 1 ? "draft" : "edit");
+  const heading = useRef<HTMLHeadingElement>(null);
   const [validation, setValidation] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const [conflict, setConflict] = useState(false);
@@ -208,13 +210,20 @@ function EditorForm({ initial }: { initial: Brief }) {
     save.mutate({ id: saved.id, expectedRevision: saved.revision, content: parsed.data });
   }
 
+  function openStep(next: "draft" | "edit") {
+    setStep(next);
+    requestAnimationFrame(() => heading.current?.focus());
+  }
+
   return (
     <>
       <Button type="button" variant="ghost" onClick={backToWorkspace} disabled={busy}><ArrowLeft size={17} aria-hidden="true" /> Back to workspace</Button>
       <div className="mb-7 mt-4 border-b pb-6">
-        <h1 className="font-serif text-4xl tracking-tight sm:text-5xl">Prepare your visit brief</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">Choose the records and questions you want to bring to your appointment.</p>
-        <a className="mt-3 inline-block text-sm font-semibold text-primary underline underline-offset-4 lg:hidden" href="#live-preview">Jump to live preview</a>
+        <h1 ref={heading} tabIndex={-1} className="font-serif text-4xl tracking-tight sm:text-5xl">{step === "draft" ? "Start your visit brief" : "Review your visit brief"}</h1>
+        {step === "edit" && <div className="mt-2 flex flex-wrap items-center gap-3">
+          <Button type="button" variant="ghost" disabled={busy || conflict} onClick={() => openStep("draft")}>Draft with AI</Button>
+          <a className="text-sm font-semibold text-primary underline underline-offset-4 lg:hidden" href="#live-preview">Jump to live preview</a>
+        </div>}
       </div>
       {conflict && (
         <Card className="mb-4 space-y-3 border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
@@ -225,13 +234,12 @@ function EditorForm({ initial }: { initial: Brief }) {
           {reload.isError && <Feedback tone="error">{requestError(reload.error, "Could not load the latest brief.")}</Feedback>}
         </Card>
       )}
-      <fieldset disabled={busy || conflict} className="mb-5 min-w-0">
-        <BriefNote selected={draft.records} onApply={(suggestion) => {
+      {step === "draft" ? <fieldset disabled={busy || conflict} className="mx-auto max-w-3xl min-w-0">
+        <BriefNote selected={draft.records} onManual={() => openStep("edit")} onApply={(suggestion) => {
           const records = new Map(draft.records.map((record) => [record.id, record]));
           for (const record of suggestion.records) records.set(record.id, record);
           const questions = [...new Set([...draft.questions, ...suggestion.questions])];
           if (records.size > briefLimits.records || questions.length > briefLimits.questions) {
-            setValidation(["Remove some records or questions before applying this suggestion."]);
             return false;
           }
           setValidation([]);
@@ -242,10 +250,10 @@ function EditorForm({ initial }: { initial: Brief }) {
             records: [...records.values()],
             questions,
           });
+          openStep("edit");
           return true;
         }} />
-      </fieldset>
-      <form id="manual-brief" className="space-y-5" onSubmit={(event) => {
+      </fieldset> : <form className="space-y-5" onSubmit={(event) => {
         event.preventDefault();
         if (!busy && !conflict) submit();
       }}>
@@ -307,25 +315,26 @@ function EditorForm({ initial }: { initial: Brief }) {
             : notice && <Feedback tone="success">{notice}</Feedback>}
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" disabled={busy || conflict || !dirty}><Save size={16} aria-hidden="true" /> {save.isPending ? "Saving…" : "Save brief"}</Button>
-            {canPrintBrief(saved) && !dirty ? (
+            {canPrintBrief(saved) && !dirty && (
               <Link className={buttonVariants("outline")} href={"/briefs/" + saved.id + "/print"}
                 target="_blank" rel="noopener" prefetch={false}><Printer size={16} aria-hidden="true" /> Open print view</Link>
-            ) : (
-              <Button type="button" variant="outline" disabled><Printer size={16} aria-hidden="true" /> Open print view</Button>
             )}
-            <Button type="button" variant="danger" className="sm:ml-auto" disabled={busy || conflict} onClick={() => {
-              if (window.confirm(dirty ? "Delete this saved brief and discard your unsaved edits?" : "Delete this brief?")) {
-                save.reset();
-                remove.mutate({ id: saved.id, expectedRevision: saved.revision });
-              }
-            }}><Trash2 size={16} aria-hidden="true" /> {remove.isPending ? "Deleting…" : "Delete brief"}</Button>
           </div>
           <p className="text-sm text-muted-foreground">
             {dirty ? "Save your changes to print this version." : canPrintBrief(saved) ? "The print view opens in a new tab."
               : "Save at least one selected record or question to enable printing."}
           </p>
         </div>
-      </form>
+        <details className="w-fit text-sm">
+          <summary className="min-h-11 cursor-pointer py-3 text-muted-foreground">More actions</summary>
+          <Button type="button" variant="danger" disabled={busy || conflict} onClick={() => {
+              if (window.confirm(dirty ? "Delete this saved brief and discard your unsaved edits?" : "Delete this brief?")) {
+                save.reset();
+                remove.mutate({ id: saved.id, expectedRevision: saved.revision });
+              }
+            }}><Trash2 size={16} aria-hidden="true" /> {remove.isPending ? "Deleting…" : "Delete brief"}</Button>
+        </details>
+      </form>}
     </>
   );
 }
